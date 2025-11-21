@@ -1,0 +1,152 @@
+﻿@model List<ValidusWeb.Models.User>
+@{
+    ViewData["Title"] = "Users";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+
+<main class="grow p-5" id="content" role="content">
+    <div class="kt-card col-lg-10 ">
+        <div class="kt-card-content p-6">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="fw-bold">User Management</h3>
+                <a class="btn btn-outline-primary btn-sm rounded-pill"
+                   asp-controller="Admin" asp-action="CreateUser">
+                    + New User
+                </a>
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive">
+                <table class="table table-striped align-middle table-hover" id="userTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Full Name</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Created Date</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            foreach (var u in Model)
+                            {
+                                <tr>
+                                    <td>@u.Id</td>
+                                    <td>@u.Username</td>
+                                    <td>@u.Email</td>
+                                    <td>@u.FullName</td>
+                                    <td>
+                                        <span class="badge bg-primary">@u.Role</span>
+                                    </td>
+                                    <td>
+                                        @if (u.IsActive)
+                                        {
+                                            <span class="badge bg-success">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Passive</span>
+                                        }
+                                    </td>
+                                    <td>@u.CreatedDate.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                                    <td class="text-end">
+                                        <button class="btn btn-danger btn-sm rounded-pill px-3 btn-open-delete-modal"
+                                                data-id="@u.Id">
+                                            Delete
+                                        </button>
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-flex justify-content-end gap-2">
+                                            <a asp-controller="Admin" asp-action="EditUser" asp-route-id="@u.Id"
+                                               class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                                                Edit
+                                            </a>
+                                            @*   <a asp-controller="Admin" asp-action="DeleteUser" asp-route-id="@u.Id"
+                                               onclick="return confirm('Are you sure you want to delete this user?');"
+                                               class="btn btn-danger btn-sm rounded-pill px-3">
+                                                Delete
+                                            </a> *@
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="8" class="text-center text-muted">
+                                    No users found.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <!-- Confirm Delete Modal -->
+    <div class="modal fade" id="confirmDeleteUserModal" tabindex="-1" style="display: none;" aria-hidden="true">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title">Confirm</h5>
+                    <button class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center">
+                    Are you sure you want to delete this user?
+                </div>
+                <div class="modal-footer justify-content-center border-0">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn btn-danger" id="confirmDeleteUserBtn">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+@section Scripts {
+    <!-- Bootstrap bundle (Popper dahil) -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let selectedUserId = null;
+
+        // Delete modalını aç
+        $(document).on('click', '.btn-open-delete-modal', function () {
+            selectedUserId = $(this).data('id'); // Tıklanan satırdaki id'yi al
+            $('#confirmDeleteUserModal').modal('show');
+        });
+
+        // Modal içindeki Delete butonuna basıldığında
+        $('#confirmDeleteUserBtn').on('click', function () {
+            if (!selectedUserId) return;
+
+            $.ajax({
+                url: '/Admin/DeleteUser/' + selectedUserId,
+                type: 'GET',
+                success: function (response) {
+                    if (response.success) {
+                        // Modalı kapat
+                        $('#confirmDeleteUserModal').modal('hide');
+
+                        // Sayfayı tamamen yenile
+                        location.reload();
+                    } else {
+                        alert(response.message || 'Error deleting user.');
+                    }
+                },
+                error: function () {
+                    alert('Error deleting user.');
+                }
+            });
+        });
+
+    </script>
+}
+

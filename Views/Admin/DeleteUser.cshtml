@@ -1,0 +1,46 @@
+﻿@model ValidusWeb.Models.UserCreateViewModel
+@{
+    ViewData["Title"] = "Edit User";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var userId = ViewBag.Id as int?; // Controller set etmeli
+}
+<div class="kt-card">
+    <div class="kt-card-content p-6">
+        <h3 class="mb-4">Kullanıcı Düzenle</h3>
+        @Html.ValidationSummary(false, "", new { @class = "text-danger" })
+        <form asp-action="EditUser" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@userId" />
+            <div class="mb-3">
+                <label class="kt-label">Kullanıcı Adı</label>
+                <input asp-for="Username" class="kt-input form-control" />
+                <span asp-validation-for="Username" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label class="kt-label">E-posta</label>
+                <input asp-for="Email" class="kt-input form-control" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label class="kt-label">Yeni Şifre (opsiyonel)</label>
+                <input asp-for="Password" class="kt-input form-control" type="password" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label class="kt-label">Rol</label>
+                <select asp-for="Role" class="form-select">
+                    <option>User</option>
+                    <option>Admin</option>
+                </select>
+            </div>
+            <div class="form-check form-switch mb-3">
+                <input class="form-check-input" asp-for="IsActive" />
+                <label class="form-check-label">Aktif</label>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+                <a class="kt-btn kt-btn-outline rounded-pill" href="/Admin/UserList">Geri</a>
+                <button class="kt-btn kt-btn-success rounded-pill">Güncelle</button>
+            </div>
+        </form>
+    </div>
+</div>

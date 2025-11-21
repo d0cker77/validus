@@ -1,0 +1,106 @@
+﻿@{
+    ViewData["Title"] = "Home";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<main class="grow p-3" id="content" role="content">
+    <div class="kt-card shadow-sm p-3">
+        <div class="kt-card-body">
+            <h5 class="kt-card-title">Welcome to Validus.</h5>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Total Documents -->
+                <div class="kt-card p-3">
+                    <h3 class="text-lg font-bold mb-4">Total Documents</h3>
+                    <div id="totalDocsChart" style="height: 200px;"></div>
+                </div>
+
+                <div class="kt-card p-3">
+                    <h3 class="text-lg font-bold mb-4">Status Distribution</h3>
+                    <div id="statusChart" style="height: 200px;"></div>
+                </div>
+
+                <div class="kt-card p-3">
+                    <h3 class="text-lg font-bold mb-4">Daily Uploads (Last 30 Days)</h3>
+                    <div id="dailyChart" style="height: 200px;"></div>
+                </div>
+
+                <div class="kt-card p-3">
+                    <h3 class="text-lg font-bold mb-4">Validations by User</h3>
+                    <div id="userValidationChart" style="height: 200px;"></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script>
+
+       const el = {
+      total:  document.querySelector("#totalDocsChart"),
+      status: document.querySelector("#statusChart"),
+      daily:  document.querySelector("#dailyChart"),
+      user:   document.querySelector("#userValidationChart")
+    };
+
+    // Tüm sayfa (CSS + img + js) yüklendikten sonra çalışsın
+    window.addEventListener("load", function () {
+      fetch("@Url.Content("~/Document/GetDashboardStats")") // sanal dizinlere dayanıklı
+        .then(res => res.ok ? res.json() : Promise.reject(res.statusText))
+        .then(raw => {
+          // Güvenli varsayılanlarla normalize et
+          const data = {
+            totalDocuments: Number(raw?.totalDocuments ?? 0),
+            statusCounts: Array.isArray(raw?.statusCounts) ? raw.statusCounts : [],
+            dailyDocuments: Array.isArray(raw?.dailyDocuments) ? raw.dailyDocuments : [],
+            validationCounts: Array.isArray(raw?.validationCounts) ? raw.validationCounts : []
+          };
+
+          // 1) Total Docs
+          if (el.total) {
+            new ApexCharts(el.total, {
+              chart: { type: "radialBar", height: 300 },
+              series: [isFinite(data.totalDocuments) ? data.totalDocuments : 0],
+              labels: ["Total Documents"]
+            }).render().catch(console.error);
+          }
+
+          // 2) Status (pie)
+          if (el.status) {
+            const labels = data.statusCounts.map(x => String(x?.status ?? "N/A"));
+            const series = data.statusCounts.map(x => Number(x?.count ?? 0));
+
+            new ApexCharts(el.status, {
+              chart: { type: "pie", height: 300 },
+              labels, series
+            }).render().catch(console.error);
+          }
+
+          // 3) Daily uploads (line)
+          if (el.daily) {
+            const categories = data.dailyDocuments.map(x => String(x?.date ?? ""));
+            const series = [{ name: "Uploads", data: data.dailyDocuments.map(x => Number(x?.count ?? 0)) }];
+
+            new ApexCharts(el.daily, {
+              chart: { type: "line", height: 300 },
+              xaxis: { categories },
+              series
+            }).render().catch(console.error);
+          }
+
+          // 4) Validation by user (bar)
+          if (el.user) {
+            const categories = data.validationCounts.map(x => String(x?.username ?? ""));
+            const series = [{ name: "Validations", data: data.validationCounts.map(x => Number(x?.count ?? 0)) }];
+
+            new ApexCharts(el.user, {
+              chart: { type: "bar", height: 300 },
+              xaxis: { categories },
+              series
+            }).render().catch(console.error);
+          }
+        })
+        .catch(err => console.error("Dashboard load failed:", err));
+    });
+
+</script>

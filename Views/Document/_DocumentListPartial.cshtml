@@ -1,0 +1,104 @@
+﻿@using ValidusWeb.Helpers
+@model ValidusWeb.Models.DocumentListAndUploadViewModel
+
+<div class="kt-card-table" id="kt_datatable_remote_source" data-kt-datatable="true" data-kt-datatable-page-size="5" >
+    <div class="kt-table-wrapper kt-scrollable">
+        <table class="kt-table kt-table-border" data-kt-datatable-table="true">
+            <thead>
+                <tr>
+                    <th class="w-5">
+                        <input type="checkbox" class="kt-checkbox" data-kt-datatable-check="true" />
+                    </th>
+@*                     <th class="w-5" data-kt-datatable-column="documentDetail">
+                        <span class="kt-table-col">
+                            <span class="kt-table-col-label">Validate</span>
+                            <span class="kt-table-col-sort"></span>
+                        </span>
+                    </th> *@
+                    <th class="w-20" data-kt-datatable-column="documentName">
+                        <span class="kt-table-col">
+                            <span class="kt-table-col-label">Document Name</span>
+                            <span class="kt-table-col-sort"></span>
+                        </span>
+                    </th>
+                    <th class="w-20" data-kt-datatable-column="documentType">
+                        <span class="kt-table-col">
+                            <span class="kt-table-col-label">Document Type</span>
+                            <span class="kt-table-col-sort"></span>
+                        </span>
+                    </th>
+                    <th class="w-24" data-kt-datatable-column="status">
+                        <span class="kt-table-col asc">
+                            <span class="kt-table-col-label">Status</span>
+                            <span class="kt-table-col-sort"></span>
+                        </span>
+                    </th>
+                    <th class="w-24" data-kt-datatable-column="createdDate">
+                        <span class="kt-table-col">
+                            <span class="kt-table-col-label">Created Date</span>
+                            <span class="kt-table-col-sort"></span>
+                        </span>
+                    </th>
+                    <th class="w-24" data-kt-datatable-column="createdBy">
+                        <span class="kt-table-col">
+                            <span class="kt-table-col-label">Created By</span>
+                            <span class="kt-table-col-sort"></span>
+                        </span>
+                    </th>
+                    <th class="w-24" data-kt-datatable-column="barcode">
+                        <span class="kt-table-col">
+                            <span class="kt-table-col-label">Document ID</span>
+                            <span class="kt-table-col-sort"></span>
+                        </span>
+                    </th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var doc in Model.Documents)
+                {
+                    <tr>
+                        <td>
+                            <input type="checkbox"
+                                   class="kt-checkbox doc-checkbox"
+                                   data-id="@doc.Id"
+                                   data-filename="@doc.FileName"
+                                   data-pagecount="@doc.PageCount"
+                                   data-intellivusdoctype="@doc.DocumentType?.IntellivusDocTypeID"
+                                   data-status="@doc.Status"
+                                   data-kt-datatable-row-check="true"
+                                   value="@doc.Id" />
+                        </td>
+
+        @*                 <td>
+                            <button type="button" class="kt-btn kt-btn-sm kt-btn-icon kt-btn-outline" onclick="openDocumentValidationModal(@doc.Id)">
+                                <i class="ki-outline ki-eye fs-4"></i>
+                            </button>
+                        </td> *@
+
+                        <td>@doc.FileName</td>
+                        <td>@(doc.DocumentType?.Title ?? doc.DocumentType?.Name)</td>
+                        <td>@doc.Status</td>
+
+                        <td>@doc.CreatedDate.ToString("dd MMM yyyy")</td>
+                        <td>@doc.User?.FullName</td>
+                        <td>@doc.Barcode</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- pagination -->
+    <div class="kt-datatable-toolbar">
+        <div class="kt-datatable-length">
+            Show
+            <select class="kt-select kt-select-sm w-16" name="perpage" data-kt-datatable-size="true"></select>
+            per page
+        </div>
+        <div class="kt-datatable-info">
+            <span data-kt-datatable-info="true"></span>
+            <div class="kt-datatable-pagination" data-kt-datatable-pagination="true"></div>
+        </div>
+    </div>
+</div>

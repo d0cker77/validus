@@ -1,0 +1,53 @@
+﻿@model IEnumerable<ValidusWeb.Models.DocumentType>
+
+<table class="table align-middle">
+    <thead>
+        <tr>
+            <th style="width:36px;">
+                <input type="checkbox" id="selectAllTypes" class="form-check-input" />
+            </th>
+            <th>Name</th>
+            <th>Intellivus Type ID</th>
+            <th style="width:140px;">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model == null || !Model.Any())
+        {
+            <tr>
+                <td colspan="4" class="text-muted">No document types yet.</td>
+            </tr>
+        }
+        else
+        {
+            foreach (var t in Model)
+            {
+                var cid = $"type_check_{t.Id}";
+                <tr>
+                    <td class="align-middle">
+                        <div class="form-check m-0">
+                            <input type="checkbox"
+                                   class="form-check-input"
+                                   id="@cid"
+                                   data-type-check
+                                   value="@t.Id" />
+                            <!-- Label alanı tıklanabilirliği artırır -->
+                            <label class="form-check-label" for="@cid"></label>
+                        </div>
+                    </td>
+                    <td>@t.Name</td>
+                    <td>@t.IntellivusDocTypeID</td>
+                    <td>
+                        <button type="button"
+                                class="btn btn-light btn-sm kt-btn"
+                                data-action="edit-type"
+                                data-id="@t.Id">
+                            Edit
+                        </button>
+                    </td>
+                </tr>
+            }
+        }
+    </tbody>
+</table>
+

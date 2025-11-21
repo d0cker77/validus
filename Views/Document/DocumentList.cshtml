@@ -1,0 +1,1214 @@
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@model ValidusWeb.Models.DocumentListAndUploadViewModel
+
+<main class="grow p-5" id="content" role="content">
+    <!-- Alerts -->
+    <div id="uploadAlertContainer" style="position:fixed; top:20px; right:20px; z-index:1055; max-width:400px;"></div>
+
+    <div class="grid gap-5 lg:gap-7.5">
+        <div class="kt-card kt-card-grid min-w-full">
+            <div class="kt-card-header flex-wrap py-4">
+                <h3 class="kt-card-title">Documents</h3>
+
+            </div>
+
+            <div class="kt-card-content">
+                <div class="kt-card-header min-h-16">
+                    <input type="text" id="documentSearch" placeholder="Search..." class="kt-input col-lg-6" />
+
+                    <div class="flex items-center gap-2.5">
+                        <button type="button" id="sendToIntellivus" class="kt-btn kt-btn-primary rounded-pill">Send Intellivus</button>
+                        <button type="button" id="btnValidate" class="kt-btn kt-btn-primary rounded-pill">Validate</button>
+                        <button type="button" id="btnExport" class="kt-btn kt-btn-primary rounded-pill">Export</button>
+                        <button type="button" id="btnDelete" class="kt-btn kt-btn-destructive rounded-pill">Delete</button>
+
+                    </div>
+
+                    <!-- Bootstrap modal trigger -->
+                    <button type="button" id="btnAddDoc" class="kt-btn kt-btn-success rounded-pill d-flex align-items-center gap-2 px-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                             class="bi bi-plus-lg" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd"
+                                  d="M8 1a.5.5 0 0 1 .5.5V7.5H14.5a.5.5 0 0 1 0 1H8.5V14.5a.5.5 0 0 1-1 0V8.5H1.5a.5.5 0 0 1 0-1H7.5V1.5A.5.5 0 0 1 8 1z" />
+                        </svg>
+                        Add
+                    </button>
+                </div>
+
+                <div id="documentListContainer">
+                    <partial name="_DocumentListPartial" model="Model" />
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- ======================================================
+         ADD DOCUMENT MODAL (Bootstrap 5)
+    ====================================================== -->
+    <div class="modal fade" id="addDocumentModal" tabindex="-1" aria-hidden="true" style="display: none;" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">Upload New Document</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+
+                <div class="modal-body">
+                    <form id="uploadForm" enctype="multipart/form-data" class="row g-3">
+                        <!-- Belge Türü -->
+                        <div class="col-12">
+                            <label class="form-label required">Document Type</label>
+                            <select id="docTypeSelect" name="DocumentTypeId" class="form-select" required>
+                                <option value="" hidden>Select an option</option>
+                                @foreach (var type in Model.DocumentTypes)
+                                {
+                                    <option value="@type.Id">@type.Name</option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Dosya Yükleme (modern drop zone) -->
+                        <div class="col-12">
+                            <label class="form-label required">Document</label>
+
+                            <!-- hidden gerçek input -->
+                            <input id="fileInput" name="File" type="file" accept=".pdf" class="d-none" required />
+
+                            <!-- görünen alan -->
+                            <div id="fileDrop" class="drop-zone text-center p-4 border border-2 border-dashed rounded-3">
+                                <div class="mb-2">
+                                    <i class="bi bi-cloud-arrow-up fs-2"></i>
+                                </div>
+                                <div class="fw-medium">Click and drop the document here</div>
+                                <div id="fileName" class="mt-2 small text-secondary d-none"></div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" id="btnModalSubmit" class="btn btn-primary">Submit</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================
+         AI DATA MODAL (Bootstrap 5)
+    ====================================================== -->
+    <div class="modal fade" id="aiDataModal" tabindex="-1" style="display: none;" aria-hidden="true">
+        <div class="modal-dialog modal-fullscreen modal-dialog-scrollable" id="aiDataDialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Document View and Validation</h5>
+               @*      <button type="button" id="saveAllValidatedBtn" class="kt-btn kt-btn-success rounded-pill">
+                        Save All
+                    </button> *@
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+
+
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-3" id="treeListContainer" style="max-height:600px; overflow-y:auto;">
+                            <ul id="documentTree" class="list-group">
+                                <!-- JS ile doldurulacak -->
+                            </ul>
+                        </div>
+                        <!-- Sol: PDF Viewer -->
+                        <div class="col-md-6 ">
+                            <iframe id="documentViewer" style="width: 100%; height: 100%; border:1px solid #ccc;"></iframe>
+                        </div>
+
+                        <!-- Sağ: Validasyon Alanları -->
+                        <div class="col-md-3" id="ai-fields-container" style=" overflow-y:auto;">
+                            <!-- JS ile doldurulacak -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- ======================================================
+         CONFIRM DELETE MODAL (Bootstrap 5)
+    ====================================================== -->
+    <div class="modal fade" id="confirmDeleteModal" tabindex="-1" style="display: none;" aria-hidden="true">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title">Onayla</h5>
+                    <button class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body text-center">
+                    Seçilen belgeler silinsin mi?
+                </div>
+                <div class="modal-footer justify-content-center border-0">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button class="btn btn-danger" id="confirmDeleteBtn">Sil</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button id="returnFocusAnchor" class="d-none" tabindex="-1" aria-hidden="true">.</button>
+</main>
+<style>
+    /* Modern drop zone */
+    .drop-zone {
+        cursor: pointer;
+        background: #f8f9fa;
+        transition: all .15s ease;
+    }
+
+        .drop-zone:hover {
+            background: #f1f3f5;
+            border-color: #0d6efd;
+        }
+
+        .drop-zone.dragover {
+            background: #e7f1ff;
+            border-color: #0d6efd;
+        }
+
+    /* Renkli butonlar */
+    #sendToIntellivus {
+        background-color: #f9bf19;
+        border-color: #f9bf19;
+    }
+
+    #btnExport {
+        background-color: #6574e3;
+        border-color: #6574e3;
+    }
+
+    #btnAddDoc {
+        background-color: #68d753;
+        border-color: #68d753;
+    }
+
+    #aiDataModal .modal-body {
+        height: calc(100vh - 100px); /* başlık ve altlık hariç kalan alan */
+    }
+
+    #treeListContainer {
+        max-height: 100%;
+        overflow-y: auto;
+    }
+
+    #ai-fields-container {
+        max-height: 100%;
+        overflow-y: auto;
+    }
+
+    #documentViewer {
+        height: 100%;
+        border: 1px solid #ccc;
+    }
+
+    .ai-auto {
+        overflow: hidden; /* scrollbar yok */
+        resize: none; /* kullanıcı köşeden büyütemesin */
+        min-height: 38px; /* form-control ile eş görünsün */
+        line-height: 1.4;
+        max-height: 240px; /* istersen sınır koy; kaldırmak için bu satırı sil */
+    }
+
+    /* Checkbox’ları standarda döndür ve biraz büyüt */
+    .form-check-input {
+        width: 1.1rem;
+        height: 1.1rem;
+        cursor: pointer;
+    }
+    /* Tema/utility appearance reset etmişse geri al */
+    input[type="checkbox"].form-check-input {
+        -webkit-appearance: auto;
+        appearance: auto;
+        outline: none;
+    }
+    /* Tıklanabilir alanı arttırmak için label’ı bloklama */
+    .form-check-label {
+        cursor: pointer;
+    }
+    /* --- Make native checkmarks visible even with theme resets --- */
+    .kt-card-table input[type="checkbox"].kt-checkbox,
+    .modal input[type="checkbox"].kt-checkbox,
+    form input[type="checkbox"].kt-checkbox {
+        -webkit-appearance: auto !important;
+        appearance: auto !important;
+        width: 1.05rem;
+        height: 1.05rem;
+        cursor: pointer;
+    }
+</style>
+
+@section Scripts {
+    <!-- Bootstrap bundle (Popper dahil) -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    <script>
+
+        let isGridReloadScheduled = false;
+        let isClosingConfirmed = false;
+         // SweetAlert wrapper
+        function swalAlert(title, text, icon = "info") {
+            Swal.fire({
+                title: title,
+                text: text,
+                icon: icon,
+                confirmButtonText: 'OK'
+            });
+        }
+
+         // SweetAlert confirm helper
+        function swalConfirm(title, text, confirmButtonText, callback) {
+            Swal.fire({
+                title: title,
+                text: text,
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: confirmButtonText,
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    callback();
+                }
+            });
+        }
+
+
+         const STR = {
+          unsaved_title: 'Unsaved changes',
+          unsaved_text: 'You have unsaved changes. Do you want to save before closing?',
+          confirm_save_close: 'Save & Close',
+          cancel_discard: 'Discard',
+
+          saved_title: 'Saved',
+          saved_text: 'All changes saved successfully.',
+          saved_bulk_text: 'Bulk save completed and document status updated.',
+
+          save_error_title: 'Save Failed',
+          save_error_text: 'Some changes could not be saved.',
+
+          server_error_title: 'Error',
+          server_error_text: 'An unexpected error occurred while saving changes.',
+          server_unreachable_text: 'Server is unreachable.',
+
+          no_changes_title: 'Nothing to save',
+          no_changes_text: 'There are no changes to save.',
+
+          empty_field_title: 'Empty Field',
+          empty_field_text: 'Field cannot be empty before validation.'
+        };
+
+         function autoResize(el) {
+          el.style.height = 'auto';
+          el.style.height = el.scrollHeight + 'px';
+        }
+          /* grid için localStorage temizle*/
+        document.addEventListener('DOMContentLoaded', function () {
+            try {
+                localStorage.removeItem('kt_datatable_remote_source');
+            } catch (e) { console.warn(e); }
+            resetCheckboxes(); // senin fonksiyon zaten var
+        });
+
+
+      function attachDocGridCheckboxHandlers() {
+            const root = document.getElementById('kt_datatable_remote_source');
+            if (!root) return;
+
+            const master = root.querySelector('[data-kt-datatable-check="true"]');
+            const rows = () => root.querySelectorAll('[data-kt-datatable-row-check="true"]');
+
+            if (master && !master._wired) {
+                master.addEventListener('change', () => {
+                    rows().forEach(cb => cb.checked = master.checked);
+                });
+                master._wired = true;
+            }
+
+            rows().forEach(cb => {
+                if (cb._wired) return;
+
+                cb.addEventListener('change', () => {
+                    const all = Array.from(rows());
+                    const allChecked = all.length > 0 && all.every(x => x.checked);
+                    const someChecked = all.some(x => x.checked);
+
+                    if (master) {
+                        master.checked = allChecked;
+                        master.indeterminate = !allChecked && someChecked;
+                    }
+                });
+
+                cb._wired = true;
+            });
+        }
+
+          let documentDataTable = null;
+
+        function initDocumentGrid() {
+            const el = document.getElementById('kt_datatable_remote_source');
+            if (!el || !window.KTDataTable) {
+                return;
+            }
+
+            // Eski instance varsa kapat
+            if (documentDataTable && typeof documentDataTable.destroy === 'function') {
+                try { documentDataTable.destroy(); } catch (e) { console.warn(e); }
+                documentDataTable = null;
+            }
+
+            // Yeni/var olan instance'ı al
+            let instance = window.KTDataTable.getInstance?.(el);
+
+            if (!instance) {
+                if (window.KTDataTable.createInstance) {
+                    instance = window.KTDataTable.createInstance(el);
+                } else if (window.KTDataTable.createInstances) {
+                    window.KTDataTable.createInstances();
+                    instance = window.KTDataTable.getInstance?.(el);
+                }
+            }
+
+            documentDataTable = instance;
+
+            // Search input’unu yeniden wire et
+            const searchInput = document.getElementById('documentSearch');
+            if (searchInput && documentDataTable && typeof documentDataTable.search === 'function') {
+                searchInput.oninput = function () {
+                    documentDataTable.search(this.value);
+                };
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+          try {
+            const params = new URLSearchParams(window.location.search);
+            const shouldOpen = params.get('openAdd');
+
+            if (shouldOpen === '1' || sessionStorage.getItem('openAddModalOnce') === '1') {
+              const el = document.getElementById('addDocumentModal');
+              if (el) {
+                const modal = bootstrap.Modal.getOrCreateInstance(el);
+                modal.show();
+              }
+              // tek seferlik açıldıktan sonra temizle
+              sessionStorage.removeItem('openAddModalOnce');
+
+              // URL'i temizle (openAdd parametresini kaldır)
+              const url = new URL(window.location.href);
+              url.searchParams.delete('openAdd');
+              window.history.replaceState({}, document.title, url.toString());
+            }
+          } catch (e) { console.warn('openAdd init error:', e); }
+        });
+
+
+        function bsModal(id) {
+          const el = document.getElementById(id);
+          return bootstrap.Modal.getOrCreateInstance(el);
+        }
+
+
+        document.getElementById('btnAddDoc').addEventListener('click', function () {
+          bsModal('addDocumentModal').show();
+        });
+
+
+        function checkAllConfirmed() {
+            const inputs = document.querySelectorAll("#ai-fields-container input, #ai-fields-container textarea");
+            const allConfirmed = Array.from(inputs).every(inp => inp.getAttribute("data-confirmed") === "true");
+
+            if (allConfirmed && inputs.length > 0) {
+                reloadDocumentGrid();
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Validation Completed',
+                    text: 'All fields have been validated and the document status has been updated to Validated.',
+                    confirmButtonText: 'OK'
+                });
+            }
+        }
+        function resetCheckboxes() {
+          $('[data-kt-datatable-row-check]').prop('checked', false);
+          $('[data-kt-datatable-checkbox="true"]').prop('checked', false);
+          $('.doc-checkbox').prop('checked', false);
+        }
+
+        function removeRowHighlights() {
+          document.querySelectorAll('#kt_datatable_remote_source tr.active, #kt_datatable_remote_source tr.bg-light, #kt_datatable_remote_source tr.table-success')
+            .forEach(tr => tr.classList.remove('active','bg-light','table-success'));
+        }
+
+         function gatherValidationChanges() {
+          const container = $("#ai-fields-container");
+          const documentId = container.attr("data-current-document-id");
+
+         const changes = container.find('input[data-dirty="true"], textarea[data-dirty="true"]').toArray().map(inp => {
+            const $inp = $(inp);
+            return {
+              documentId: parseInt(documentId, 10),
+              fieldName: $inp.data("fieldname") || $inp.prev("label").text().trim(),
+              value: $inp.val(),
+              validate: String($inp.attr("data-validated")) === "true"
+            };
+          });
+
+          return changes;
+        }
+
+                // "Tümünü Kaydet" butonu
+        // -----------------------------
+          $('#saveAllValidatedBtn').on('click', function () {
+          const changes = gatherValidationChanges();
+          if (changes.length === 0) {
+            Swal.fire({ icon: 'info', title: STR.no_changes_title, text: STR.no_changes_text, timer: 1200, showConfirmButton: false });
+            return;
+          }
+
+          $.ajax({
+            url: '/Document/SaveBulkFieldChanges',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(changes),
+            success: function (res) {
+              if (res.success) {
+               $('#ai-fields-container input[data-dirty="true"], #ai-fields-container textarea[data-dirty="true"]').each(function () {
+                  const $inp = $(this);
+                  $inp.attr('data-dirty', 'false');
+                  const validated = String($inp.attr('data-validated')) === 'true';
+
+                  $inp.removeClass('border-secondary border-1 border-success border-2')
+                      .addClass(validated ? 'border border-success border-2' : 'border border-secondary border-1');
+
+                  const $group = $inp.closest('.mb-4');
+                  $group.removeClass('bg-success-subtle bg-light-subtle')
+                        .addClass(validated ? 'bg-success-subtle' : 'bg-light-subtle');
+                });
+
+                Swal.fire({ icon: 'success', title: STR.saved_title, text: res.message || STR.saved_bulk_text, timer: 1300, showConfirmButton: false });
+                if (typeof checkAllConfirmed === 'function') checkAllConfirmed();
+              } else {
+                Swal.fire({ icon: 'error', title: STR.save_error_title, text: res.message || STR.save_error_text });
+              }
+            },
+            error: function () {
+              Swal.fire({ icon: 'error', title: STR.server_error_title, text: STR.server_unreachable_text });
+            }
+          });
+        });
+
+        // Modal kapatılırken kontrol et
+        // -----------------------------
+            $('#aiDataModal').on('hide.bs.modal', function (e) {
+          if (isClosingConfirmed) { isClosingConfirmed = false; return; }
+
+          const changes = gatherValidationChanges();
+          if (changes.length > 0) {
+            e.preventDefault();
+
+            Swal.fire({
+              title: STR.unsaved_title,
+              text: STR.unsaved_text,
+              icon: 'question',
+              showCancelButton: true,
+              confirmButtonText: STR.confirm_save_close,
+              cancelButtonText: STR.cancel_discard
+            }).then((result) => {
+              if (result.isConfirmed) {
+                $.ajax({
+                  url: '/Document/SaveBulkFieldChanges',
+                  type: 'POST',
+                  contentType: 'application/json',
+                  data: JSON.stringify(changes),
+                  success: function (res) {
+                    if (res.success) {
+                     $('#ai-fields-container input[data-dirty="true"], #ai-fields-container textarea[data-dirty="true"]').attr('data-dirty', 'false');
+                      Swal.fire({
+                        icon: 'success',
+                        title: STR.saved_title,
+                        text: STR.saved_text,
+                        timer: 1500,
+                        showConfirmButton: false
+                      }).then(() => {
+                        isClosingConfirmed = true;
+                        $('#aiDataModal').modal('hide');
+                      });
+                    } else {
+                      Swal.fire({
+                        icon: 'error',
+                        title: STR.save_error_title,
+                        text: res.message || STR.save_error_text
+                      });
+                    }
+                  },
+                  error: function () {
+                    Swal.fire({
+                      icon: 'error',
+                      title: STR.server_error_title,
+                      text: STR.server_error_text
+                    });
+                  }
+                });
+              } else {
+                isClosingConfirmed = true;
+                $('#aiDataModal').modal('hide');
+              }
+            });
+          }
+        });
+
+        // Modal tamamen kapandıktan sonra cleanup işlemleri
+        document.getElementById('aiDataModal').addEventListener('hidden.bs.modal', () => {
+            reloadDocumentGrid();
+            resetCheckboxes();
+            removeRowHighlights();
+            document.getElementById('returnFocusAnchor').focus();
+        });
+
+
+
+
+        // ---------- Drop zone (file input) ----------
+        const fileInput = document.getElementById('fileInput');
+        const fileDrop  = document.getElementById('fileDrop');
+        const fileName  = document.getElementById('fileName');
+
+        fileDrop.addEventListener('click', () => fileInput.click());
+
+        fileDrop.addEventListener('dragover', (e) => { e.preventDefault(); fileDrop.classList.add('dragover'); });
+        fileDrop.addEventListener('dragleave', () => fileDrop.classList.remove('dragover'));
+        fileDrop.addEventListener('drop', (e) => {
+          e.preventDefault();
+          fileDrop.classList.remove('dragover');
+          if (e.dataTransfer.files?.length) {
+            fileInput.files = e.dataTransfer.files;
+            fileName.textContent = e.dataTransfer.files[0].name;
+            fileName.classList.remove('d-none');
+          }
+        });
+
+        fileInput.addEventListener('change', () => {
+          if (fileInput.files?.length) {
+            fileName.textContent = fileInput.files[0].name;
+            fileName.classList.remove('d-none');
+          } else {
+            fileName.classList.add('d-none');
+          }
+        });
+
+        // ---------- Upload submit ----------
+        document.getElementById('btnModalSubmit')?.addEventListener('click', function (e) {
+          e.preventDefault();
+          const form = document.getElementById('uploadForm');
+          const f = form.querySelector('[name="File"]');
+          const t = form.querySelector('[name="DocumentTypeId"]');
+
+          if (!f.files[0] || !t.value) {
+                swalAlert("Validation Error", "Document must be uploaded and Document Type must be selected.", "error");
+                return;
+            }
+
+          const formData = new FormData(form);
+
+          fetch('/Document/UploadDocumentFromModal', { method:'POST', body:formData })
+            .then(res => { if(!res.ok) return res.text().then(t => { throw new Error(t); }); return res.text(); })
+            .then(html => {
+              const tbody = document.querySelector("table tbody");
+
+              form.reset();
+              fileName.classList.add('d-none');
+              resetCheckboxes();
+              reloadDocumentGrid();
+
+               swalAlert("Success", "Document uploaded successfully.", "success");
+              var modalEl = document.getElementById('addDocumentModal');
+                var modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) {
+                    modal.hide();
+                }
+            })
+            .catch(err => {
+              console.error(err);
+              swalAlert("Upload Error", err.message || "An error occurred during upload.", "error");
+            });
+        });
+
+        // ---------- Validate -> open AI modal ----------
+              // ---------- Validate -> open AI modal ----------
+        $('#btnValidate').on('click', function () {
+            const allowedStatuses = ["Analyzed", "InProgress", "Validated"];
+
+            // Seçilen belgeleri al
+            const selected = $('.doc-checkbox:checked').map(function () {
+                return {
+                    id: $(this).data('id'),
+                    status: $(this).data('status')
+                };
+            }).get();
+
+            // Hiç belge seçilmemişse
+            if (selected.length === 0) {
+                swalAlert("No Selection", "Please select at least one document.", "warning");
+                return;
+            }
+
+            // Status kontrolü: Sadece allowedStatuses içinde olan belgeler geçerli
+            const invalidDocs = selected.filter(doc => !allowedStatuses.includes(doc.status));
+
+            if (invalidDocs.length > 0) {
+               invalidDocs.forEach(doc => {
+                   $(`.doc-checkbox[data-id="${doc.id}"]`).prop('checked', false);
+               });
+                // Geçersiz status (örneğin Uploaded) bulunduğunda uyarı göster
+                 swalAlert("Invalid Status", "Only documents with Analyzed, InProgress, or Validated status can be validated.", "error");
+                return;
+            }
+
+            // Sadece geçerli belgelerin ID'lerini al
+            const validIds = selected.map(doc => doc.id);
+
+            // AJAX ile modal içeriğini yükle
+            $.ajax({
+                url: '/Document/GetSelectedAnalyzedOrValidatedDocumentsGrouped',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(validIds),
+                success: function (documentsGrouped) {
+                    // Eğer hiç analiz edilmiş belge yoksa
+                    if (!documentsGrouped || Object.keys(documentsGrouped).length === 0) {
+                         swalAlert("No Data", "No analyzed documents found.", "warning");
+                        return;
+                    }
+
+                    // Modal verisini doldur ve aç
+                    loadTreeList(documentsGrouped);
+
+                    var modalEl = document.getElementById('aiDataModal');
+                    var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    modal.show();
+                },
+                error: function () {
+                    swalAlert("Error", "Error occurred while retrieving documents.", "error");
+                }
+            });
+        });
+
+
+        // ---------- Confirm delete ----------
+        $('#btnDelete').on('click', function () {
+            const selectedToDelete = $('[data-kt-datatable-row-check]:checked').map(function () {
+                return parseInt($(this).val());
+            }).get();
+
+            if (selectedToDelete.length === 0) {
+                swalAlert("No Selection", "Please select at least one document to delete.", "warning");
+                return;
+            }
+
+            // Seçili ID'leri modal'a gönder
+            $('#confirmDeleteBtn').data('ids', selectedToDelete);
+            bsModal('confirmDeleteModal').show();
+        });
+
+        $('#confirmDeleteBtn').on('click', function () {
+            const ids = $(this).data('ids') || [];
+            bsModal('confirmDeleteModal').hide(); // Bootstrap modal kapatılır
+
+            // SweetAlert loading popup
+            Swal.fire({
+                title: 'Deleting...',
+                text: 'Please wait while the selected documents are being deleted.',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            $.ajax({
+                url: '/Document/SoftDeleteDocuments',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(ids),
+                success: function (response) {
+                    if (response.success) {
+                        // Başarı popup
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Deleted',
+                            text: 'Selected documents have been successfully deleted.',
+                            confirmButtonText: 'OK'
+                        }).then(() => {
+                            // Grid yeniden yüklenir
+                               reloadDocumentGrid();
+                        });
+
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Delete Failed',
+                            text: 'Delete operation failed. Please try again.'
+                        });
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Delete error:", error);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Server Error',
+                        text: 'An unexpected error occurred: ' + error
+                    });
+                }
+            });
+        });
+
+
+        // ---------- Send to Intellivus ----------
+               document.getElementById("sendToIntellivus").addEventListener("click", async function () {
+
+            const selected = document.querySelectorAll(".doc-checkbox:checked");
+            if (selected.length === 0) {
+                swalAlert("No Selection", "Please select at least one document.", "warning");
+                return;
+            }
+
+            // 📌 1) HEMEN loading göster
+            Swal.fire({
+                title: "Sending...",
+                text: "Documents are being uploaded to Intellivus. Please wait.",
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            const documentIds = Array.from(selected).map(cb => parseInt(cb.dataset.id));
+
+            let successCount = 0;
+            let failCount = 0;
+
+            for (const id of documentIds) {
+                try {
+                    const response = await fetch('/Document/UploadDocumentToIntellivus', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(id)
+                    });
+
+                    if (!response.ok) throw new Error("Server error.");
+                    const result = await response.json();
+
+                    if (result.success) {
+                        successCount++;
+
+                        // satırı Analyzing'e çek
+                        const row = document.querySelector(`.doc-checkbox[data-id="${id}"]`)?.closest("tr");
+                        if (row) {
+                            const badge = row.querySelector(".badge");
+                            if (badge) {
+                                badge.innerText = "Analyzing";
+                                badge.classList.remove("badge-warning", "badge-danger");
+                                badge.classList.add("badge-success");
+                            }
+                        }
+
+                    } else {
+                        failCount++;
+                    }
+                }
+                catch (err) {
+                    console.error("Upload error:", err);
+                    failCount++;
+                }
+            }
+
+            // 📌 2) Loading popup KAPAT
+            Swal.close();
+
+            resetCheckboxes();
+            reloadDocumentGrid(); // anında yenile
+
+            // 📌 3) SONUÇ MESAJLARI
+            if (successCount > 0 && failCount === 0) {
+                swalAlert(
+                    "Sent to Intellivus",
+                    "All selected documents were successfully sent and marked as Analyzing.",
+                    "success"
+                );
+            }
+            else if (successCount > 0 && failCount > 0) {
+                swalAlert(
+                    "Partial Success",
+                    `Sent: ${successCount} document(s). Failed: ${failCount} document(s).`,
+                    "warning"
+                );
+            }
+            else {
+                swalAlert(
+                    "Send Failed",
+                    "None of the documents could be sent. Please try again.",
+                    "error"
+                );
+            }
+
+        });
+
+
+
+        // ---------- Export ----------
+          $('#btnExport').on('click', async function () {
+            const allowedStatuses = ["Validated"];
+
+            const selected = $('.doc-checkbox:checked').map(function () {
+                return {
+                    id: $(this).data('id'),
+                    status: $(this).data('status')
+                };
+            }).get();
+
+            if (selected.length === 0) {
+                swalAlert("No Selection", "Please select at least one document to export.", "warning");
+                return;
+            }
+
+            // Status kontrolü
+            const invalid = selected.filter(doc => !allowedStatuses.includes(doc.status));
+            if (invalid.length > 0) {
+                swalAlert("Invalid Status", "Only documents with Validated status can be exported.", "error");
+                return;
+            }
+
+            const ids = selected.map(doc => doc.id);
+
+            // --- İşlem devam ederken SweetAlert loading ---
+            Swal.fire({
+                title: 'Exporting...',
+                text: 'Your export file is being generated, please wait.',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            try {
+                // Backend'den Excel dosyasını al
+                const response = await fetch('/Document/ExportDocumentsAsExcel', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(ids)
+                });
+
+                if (!response.ok) throw new Error("Export request failed.");
+
+                const blob = await response.blob();
+                Swal.close(); // Loading ekranını kapat
+
+                const fileName = 'Export_' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.xlsx';
+
+                // Eğer tarayıcı File System Access API destekliyorsa
+                if (window.showSaveFilePicker) {
+                    const fileHandle = await window.showSaveFilePicker({
+                        suggestedName: fileName,
+                        types: [{
+                            description: 'Excel Files',
+                            accept: {
+                                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx']
+                            }
+                        }]
+                    });
+
+                    const writable = await fileHandle.createWritable();
+                    await writable.write(blob);
+                    await writable.close();
+
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Export Completed',
+                        text: 'The file has been saved to your selected location.'
+                    });
+                } else {
+                    // Fallback: klasik indirme
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    window.URL.revokeObjectURL(url);
+
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Export Completed',
+                        text: 'Your browser does not fully support Save As dialog. The file was downloaded to your default folder.'
+                    });
+                }
+
+            } catch (error) {
+                Swal.close();
+                console.error("Export error:", error);
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Export Failed',
+                    text: 'An error occurred during the export process. Please try again.'
+                });
+            }
+
+              resetCheckboxes();
+              reloadDocumentGrid();
+        });
+
+       document.addEventListener('DOMContentLoaded', function () {
+            attachDocGridCheckboxHandlers();
+            initDocumentGrid();
+        });
+
+ 
+
+        // ---------- Helpers: partial reload ----------
+        function reloadDocumentGrid() {
+          $.ajax({
+            url:'/Document/GetDocumentListPartial',
+            type:'GET',
+            success: function (data) {
+               // 1) Partial'ı DOM'a bas
+              $('#documentListContainer').html(data);
+
+              // 2) Yeni gelen grid üstünde checkbox ve datatable'ı yeniden bağla
+              attachDocGridCheckboxHandlers();
+              initDocumentGrid();
+
+              // 3) Add modal açıksa kapat (varsayılan olarak güvenli yapalım)
+              const addModalEl = document.getElementById('addDocumentModal');
+              if (addModalEl) {
+                  const addModal = bootstrap.Modal.getInstance(addModalEl);
+                  if (addModal) addModal.hide();
+              }
+            },
+                error: function () {
+            swalAlert("Error", "An error occurred while reloading document list.", "error");
+             }
+
+          });
+        }
+
+        // ---------- Tree/AI helpers   ----------
+         function loadTreeList(documentsGrouped) {
+          const $tree = $('#documentTree');
+          $tree.empty();
+
+          for (const docType in documentsGrouped) {
+            const group = documentsGrouped[docType];
+            const $groupLi = $(`<li class="list-group-item">
+                                  <strong>${docType}</strong>
+                                  <ul class="list-group list-group-flush ms-3"></ul>
+                                </li>`);
+
+            group.forEach(doc => {
+              let bgClass = "";
+              if (doc.status === "Validated") {
+                bgClass = "bg-success-subtle";
+              } else if (doc.status === "InProgress") {
+                bgClass = "bg-warning-subtle";
+              } else if (doc.status === "Analyzed") {
+                bgClass = "bg-info-subtle";
+              }
+
+              // Yüzdelik hesapla
+              let percentage = 0;
+              if (doc.totalFields > 0) {
+                percentage = Math.round((doc.validatedCount / doc.totalFields) * 100);
+              }
+
+              const $docLi = $(`
+                <li class="list-group-item cursor-pointer ${bgClass} d-flex align-items-center gap-2" data-document-id="${doc.id}">
+                  <i class="ki-duotone ki-file fs-4 text-muted icon-placeholder"></i>
+                  <span class="flex-grow-1">${doc.fileName}</span>
+                  <span class="badge bg-primary">${percentage}%</span>
+                </li>
+              `);
+
+              $docLi.on('click', function () {
+                loadDocumentIntoModal(doc.id);
+                $('#documentTree li').removeClass('bg-light border border-primary');
+                $(this).addClass('bg-light border border-primary');
+
+                $('#documentTree li i.icon-placeholder')
+                  .removeClass('ki-check-circle text-success')
+                  .addClass('ki-file text-muted');
+
+                $(this).find('i.icon-placeholder')
+                  .removeClass('ki-file text-muted')
+                  .addClass('ki-check-circle text-success');
+              });
+
+              $groupLi.find('ul').append($docLi);
+            });
+
+            $tree.append($groupLi);
+          }
+
+          // İlk belgeyi otomatik seç
+          const $firstDoc = $tree.find('[data-document-id]').first();
+          if ($firstDoc.length) $firstDoc.trigger('click');
+        }
+
+                 // -----------------------------
+        // Dokümanı modal’a yükleme
+        // -----------------------------
+                function loadDocumentIntoModal(documentId) {
+          const container = document.getElementById("ai-fields-container");
+          container.innerHTML = "";
+
+          fetch(`/Document/GetBase64Document?documentId=${documentId}`)
+            .then(r => r.json())
+            .then(data => {
+              document.getElementById("documentViewer").src =
+                `data:application/${data.fileType};base64,${data.base64}`;
+            });
+
+          $.get(`/Document/GetAIDetailFields?documentId=${documentId}`, function (fields) {
+            fields.forEach(field => {
+              const group = document.createElement("div");
+              group.className = "mb-4 p-2 rounded border " + (field.isValidated ? "bg-success-subtle" : "bg-light-subtle");
+
+              const label = document.createElement("label");
+              label.className = "form-label fw-bold";
+              label.innerText = field.fieldName;
+
+              if (field.isValidated && field.validatedBy) {
+                const info = document.createElement("div");
+                info.className = "small text-muted";
+                const date = new Date(field.validationDate).toLocaleString();
+                info.innerText = `Validated by: ${field.validatedBy} | ${date}`;
+                group.appendChild(info);
+              }
+
+              const input = document.createElement("textarea");
+              input.className = "form-control ai-auto";
+              input.rows = 1;
+              input.value = field.value || "";
+              input.setAttribute("data-fieldname", field.fieldName);
+              input.setAttribute("data-validated", field.isValidated ? "true" : "false");
+              input.setAttribute("data-dirty", "false");
+
+              // İlk yüklemede yüksekliği içeriğe göre ayarla
+              requestAnimationFrame(() => autoResize(input));
+
+              if (field.isValidated) {
+                input.classList.add("border", "border-success", "border-2");
+              } else {
+                input.classList.add("border", "border-secondary", "border-1");
+              }
+
+              // Değer değişince: dirty işaretle, validasyonu kaldır, yüksekliği güncelle
+              input.addEventListener("input", function () {
+                input.classList.remove("border-success", "border-2");
+                input.classList.add("border-secondary", "border-1");
+                input.setAttribute("data-validated", "false");
+                input.setAttribute("data-dirty", "true");
+                group.classList.remove("bg-success-subtle");
+                group.classList.add("bg-light-subtle");
+                autoResize(input);
+              });
+
+              // ENTER => validate (Shift+Enter yeni satır)
+              input.addEventListener("keydown", function (e) {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+
+                  if (!input.value.trim()) {
+                    Swal.fire({ icon: 'warning', title: STR.empty_field_title, text: STR.empty_field_text });
+                    return;
+                  }
+
+                  input.classList.remove("border-secondary", "border-1");
+                  input.classList.add("border", "border-success", "border-2");
+                  input.setAttribute("data-validated", "true");
+                  input.setAttribute("data-dirty", "true");
+
+                  group.classList.remove("bg-light-subtle");
+                  group.classList.add("bg-success-subtle");
+
+                  const inputs = document.querySelectorAll("#ai-fields-container input, #ai-fields-container textarea");
+                  const idx = Array.from(inputs).indexOf(input);
+                  if (inputs[idx + 1]) inputs[idx + 1].focus();
+
+                  if (typeof checkAllConfirmed === 'function') checkAllConfirmed();
+                }
+              });
+
+             
+              group.appendChild(label);
+              group.appendChild(input);
+              container.appendChild(group);
+            });
+
+            container.setAttribute("data-current-document-id", documentId);
+            if (typeof checkAllConfirmed === 'function') checkAllConfirmed();
+          });  
+        }
+
+            (function () {
+          const hubUrl = "/hubs/document";
+
+          const connection = new signalR.HubConnectionBuilder()
+            .withUrl(hubUrl)
+            .withAutomaticReconnect()
+            .build();
+
+          // EVENT handler'ı önce tanımla
+          connection.on("DocumentUpdated", function (p) {
+            
+            if (typeof reloadDocumentGrid === "function") reloadDocumentGrid();
+           if (p.status === "Analyzed") {
+            Swal.fire({
+                icon: "success",
+                title: "Analysis Completed",
+                text: `Document #${p.documentId} has been successfully analyzed.`,
+                timer: 2000,
+                showConfirmButton: false
+            });
+        }
+          });
+
+          async function start() {
+            try {
+              await connection.start();
+              console.log("[SignalR] connected:", connection.connectionId);
+
+              // 1) her sayfa için ortak grup (server buraya broadcast ediyor)
+              await connection.invoke("JoinDocumentList");
+
+              // 2) kullanıcı grubu (opsiyonel) — SAYI gönder!
+              const CURRENT_USER_ID = @(Context.Session.GetInt32("UserId") ?? -1);
+              if (CURRENT_USER_ID > 0) {
+                await connection.invoke("JoinUserGroup", CURRENT_USER_ID);
+              }
+            } catch (err) {
+              console.error("[SignalR] start error:", err);
+              setTimeout(start, 2000);
+            }
+          }
+
+          connection.onreconnected(id => console.log("[SignalR] reconnected:", id));
+          connection.onclose(() => { setTimeout(start, 2000); });
+
+          start();
+        })();
+
+
+    </script>
+}

@@ -1,0 +1,226 @@
+﻿@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var types = ViewBag.DocumentTypes as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+}
+
+<main class="grow p-5" id="content" role="content">
+    <div class="kt-card-content col-lg-8 p-6">
+        <div class="kt-container-fixed">
+            <div class="grid gap-5 lg:gap-7.5">
+                <div class="kt-card kt-card-grid p-3">
+                    <div class="kt-card-header flex-wrap py-3">
+                        <h3 class="kt-card-title">Exported Documents</h3>
+                        <div class="flex items-center gap-2">
+                            <button id="btnReExport" class="kt-btn kt-btn-primary">Re-Export</button>
+                            <button id="btnDelete" class="kt-btn kt-btn-outline">Delete</button>
+                        </div>
+                    </div>
+
+                    <div class="kt-card-body">
+                        <form id="exportedFilterForm" class="grid grid-cols-12 gap-3 mb-4" method="post">
+                            @Html.AntiForgeryToken()
+
+                            <!-- Tarih alanları aynı satırda -->
+                            <div class="col-span-12 md:col-span-6">
+                                <div class="flex gap-3 items-end">
+                                    <div class="flex-1">
+                                        <label class="kt-label mb-1">From</label>
+                                        <input type="date" name="From" id="filterFrom" class="form-control kt-input" />
+                                    </div>
+                                    <div class="flex-1">
+                                        <label class="kt-label mb-1">To</label>
+                                        <input type="date" name="To" id="filterTo" class="form-control kt-input" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-span-12 md:col-span-3">
+                                <label class="kt-label mb-1">Document Type</label>
+                                <select name="DocumentTypeId" class="form-select kt-input">
+                                    <option value="">All</option>
+                                    @foreach (var t in types)
+                                    {
+                                        <option value="@t.Id">@t.Name</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-span-12 md:col-span-3">
+                                <label class="kt-label mb-1">Search</label>
+                                <input type="text" name="Search" class="form-control kt-input" placeholder="Document name..." />
+                            </div>
+
+                            <div class="col-span-12 flex gap-2">
+                                <button type="button" id="btnApply" class="kt-btn kt-btn-primary">Apply</button>
+                                <button type="button" id="btnResetFilters" class="kt-btn kt-btn-outline">Reset</button>
+                            </div>
+                        </form>
+
+                        <div id="exportedGridContainer">
+                            @Html.Partial("_ExportedDocumentsGrid", new List<ValidusWeb.Models.ExportedDocumentRow>())
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+          const form = document.getElementById('exportedFilterForm');
+          const container = document.getElementById('exportedGridContainer');
+          const fromInput = document.getElementById('filterFrom');
+          const toInput = document.getElementById('filterTo');
+
+          // --- Varsayılan tarih aralığı (son 7 gün)
+          const today = new Date();
+          const prior = new Date();
+          prior.setDate(today.getDate() - 7);
+          fromInput.value = prior.toISOString().split('T')[0];
+          toInput.value = today.toISOString().split('T')[0];
+
+          function getAf() {
+            const f = form.querySelector('input[name="__RequestVerificationToken"]');
+            return f ? f.value : '';
+          }
+
+          async function loadGrid(page = 1) {
+            const fd = new FormData(form);
+            fd.append('Page', page.toString());
+            fd.append('PageSize', '20');
+
+            const resp = await fetch('@Url.Action("LoadExportedDocuments", "Document")', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'RequestVerificationToken': getAf()
+              },
+              body: fd
+            });
+
+            container.innerHTML = await resp.text();
+          }
+          document.getElementById('btnApply').addEventListener('click', () => loadGrid(1));
+          document.getElementById('btnResetFilters').addEventListener('click', () => {
+          form.reset();
+
+          const today = new Date();
+          const prior = new Date();
+          prior.setDate(today.getDate() - 7);
+          fromInput.value = prior.toISOString().split('T')[0];
+          toInput.value = today.toISOString().split('T')[0];
+
+          form.querySelector('select[name="DocumentTypeId"]').selectedIndex = 0;
+          form.querySelector('input[name="Search"]').value = '';
+
+          loadGrid(1);
+         });
+
+          // 🔽 Re-Export (Blob ile Excel indirme + grid yenileme)
+          document.getElementById('btnReExport').addEventListener('click', async () => {
+            const ids = [...document.querySelectorAll('[data-row-check]:checked')].map(cb => parseInt(cb.value));
+            if (ids.length === 0) {
+              Swal.fire('Info','Select at least one row.','info');
+              return;
+            }
+
+            const confirm = await Swal.fire({
+              icon: 'warning',
+              title: 'Are you sure?',
+              text: 'Re-export selected documents as Excel?',
+              showCancelButton: true,
+              confirmButtonText: 'Yes, re-export'
+            });
+            if (!confirm.isConfirmed) return;
+
+            Swal.fire({ title: 'Exporting...', text: 'Please wait...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            try {
+              const resp = await fetch('@Url.Action("ReExport", "Document")', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'RequestVerificationToken': getAf()
+                },
+                body: JSON.stringify(ids)
+              });
+
+              Swal.close();
+
+              if (!resp.ok || !resp.headers.get('Content-Type')?.includes('spreadsheet')) {
+                const text = await resp.text();
+                Swal.fire('Error', text || 'Export failed.', 'error');
+                return;
+              }
+
+              // 🔽 Blob olarak indir
+              const blob = await resp.blob();
+              const filename = resp.headers.get('Content-Disposition')?.split('filename=')[1]?.replace(/["']/g, '') || 'ReExport.xlsx';
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = filename;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              URL.revokeObjectURL(url);
+
+              // ✅ Dosya indirme tamamlandıktan sonra grid yenile
+              Swal.fire('Done', 'File downloaded successfully.', 'success').then(() => loadGrid());
+            }
+            catch (err) {
+              Swal.close();
+              Swal.fire('Error', 'An error occurred: ' + err.message, 'error');
+            }
+          });
+
+          // Delete işlemi (önceki mantık)
+          async function postIds(url) {
+            const ids = [...document.querySelectorAll('[data-row-check]:checked')].map(cb => parseInt(cb.value));
+            if (ids.length === 0) {
+              Swal.fire('Info', 'Select at least one row.', 'info');
+              return;
+            }
+
+            const confirm = await Swal.fire({ icon: 'warning', title: 'Are you sure?', showCancelButton: true, confirmButtonText: 'Yes' });
+            if (!confirm.isConfirmed) return;
+
+            Swal.fire({ title: 'Processing...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            const resp = await fetch(url, {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'RequestVerificationToken': getAf()
+              },
+              body: JSON.stringify(ids)
+            });
+
+            Swal.close();
+            const data = await resp.json();
+            if (data.success) {
+              Swal.fire('Done', data.message || 'Success.', 'success');
+              loadGrid();
+            } else {
+              Swal.fire('Error', data.message || 'Failed.', 'error');
+            }
+          }
+
+          document.getElementById('btnDelete').addEventListener('click', () => postIds('@Url.Action("DeleteExported", "Document")'));
+
+          container.addEventListener('click', (e) => {
+            const a = e.target.closest('[data-page]');
+            if (a) { e.preventDefault(); loadGrid(parseInt(a.getAttribute('data-page')) || 1); }
+          });
+
+          loadGrid(1);
+        });
+    </script>
+}

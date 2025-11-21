@@ -1,0 +1,446 @@
+﻿/* ==== Validus Dark Theme - Softer Gray Edition ==== */
+
+:root.dark {
+    /* ---- Background shades ---- */
+    --background: #1d2128; /* Sayfa genel arka planı (beyaz kalan alanlar için) */
+    --foreground: #e3e6eb; /* Ana yazı rengi */
+    --card: #252a33; /* Kart/panel arka planı */
+    --card-foreground: #f2f3f5; /* Kart içi yazılar */
+    --popover: #2c313a;
+    --popover-foreground: #e6e8ec;
+    /* ---- Surface / Border / Accent ---- */
+    --muted: #323741;
+    --muted-foreground: #9ca3af;
+    --accent: #2b3038;
+    --accent-foreground: #f3f4f6;
+    --border: #3a404a;
+    --input: #3a404a;
+    --ring: #485066;
+    /* ---- Brand / Primary ---- */
+    --primary: #5565d1; /* Hafif mor-mavi */
+    --primary-foreground: #ffffff;
+    /* ---- Danger / Warning ---- */
+    --destructive: #e54747;
+    --destructive-foreground: #ffffff;
+    /* ---- Sidebar / Header ---- */
+    --sidebar-bg: #1b1f26;
+    --sidebar-border: #2a303a;
+    --header-bg: #20242b;
+}
+
+/* ==== Body ve Ana Zemin ==== */
+body.dark, html.dark, .dark body {
+    background-color: var(--background) !important;
+    color: var(--foreground) !important;
+}
+
+/* ==== Sidebar ==== */
+#sidebar {
+    background-color: var(--sidebar-bg) !important;
+    border-right: 1px solid var(--sidebar-border) !important;
+}
+ 
+
+.kt-menu-link:hover {
+    background-color: var(--accent) !important;
+}
+
+/* ==== Header ==== */
+.header, #topbar, .kt-header {
+    background-color: var(--header-bg) !important;
+    border-bottom: 1px solid var(--border) !important;
+}
+
+/* ==== Cards / Panels ==== */
+.kt-card, .card, .modal-content, .kt-menu-accordion {
+    background-color: var(--card) !important;
+    color: var(--card-foreground) !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25) !important;
+}
+
+/* ==== Tables / Datagrid ==== */
+.table, .kt-datatable {
+    background-color: var(--card) !important;
+    color: var(--foreground) !important;
+    border-color: var(--border) !important;
+}
+
+    .table th {
+        background-color: #2f333d !important;
+        color: var(--foreground) !important;
+    }
+
+    .table tr {
+        border-color: var(--border) !important;
+    }
+
+        .table tr:hover {
+            background-color: #2b2f38 !important;
+        }
+
+/* ==== Inputs / Searchbox ==== */
+input, select, textarea {
+    background-color: var(--popover) !important;
+    color: var(--foreground) !important;
+    border: 1px solid var(--input) !important;
+}
+
+    input::placeholder, textarea::placeholder {
+        color: var(--muted-foreground) !important;
+    }
+
+/* ==== Buttons ==== */
+.btn-primary, .kt-btn-primary {
+    background-color: var(--primary) !important;
+    border-color: var(--primary) !important;
+    color: var(--primary-foreground) !important;
+}
+
+.btn-outline, .btn-secondary {
+    background-color: transparent !important;
+    border: 1px solid var(--border) !important;
+    color: var(--foreground) !important;
+}
+
+.btn-danger {
+    background-color: var(--destructive) !important;
+    border-color: var(--destructive) !important;
+}
+
+/* ==== Modal Backdrop ==== */
+.modal-backdrop.show {
+    background-color: rgba(20, 23, 27, 0.75) !important;
+}
+
+/* ==== Scrollbar ==== */
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--muted);
+    border-radius: 8px;
+}
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--ring);
+    }
+
+/* ==== Utility Tweaks ==== */
+.text-muted, .text-muted-foreground {
+    color: var(--muted-foreground) !important;
+}
+
+a {
+    color: var(--primary) !important;
+}
+/* ===== Bootstrap Table (UserList) dark uyumu ===== */
+.dark .table {
+    --bs-table-color: var(--foreground);
+    --bs-table-bg: var(--card);
+    --bs-table-border-color: var(--border);
+    --bs-table-striped-bg: #2b3038; /* satır şeridi */
+    --bs-table-striped-color: var(--foreground);
+    --bs-table-hover-bg: #2f343d; /* hover */
+    --bs-table-hover-color: var(--foreground);
+}
+
+    /* thead biraz daha belirgin, gri */
+    .dark .table thead th {
+        background-color: #2f333d !important;
+        color: var(--foreground) !important;
+        border-color: var(--border) !important;
+    }
+
+    /* Beyaz zorlamaları kır (varsa bg-white vs.) */
+    .dark .table .bg-white,
+    .dark .table .table-light,
+    .dark .table .thead-light {
+        background-color: var(--card) !important;
+        color: var(--foreground) !important;
+    }
+/* ======== THEME REFINEMENT: LIGHT vs DARK ======== */
+
+/* LIGHT MODE (html.light) ---------------------------------- */
+html.light {
+    --background: #f7f8fa; /* sayfa genelinde yumuşak gri */
+    --foreground: #222; /* metin */
+    --card: #ffffff; /* kart ve içerik panelleri */
+    --border: #dee1e5; /* sınırlar */
+    --sidebar-bg: #f3f4f6; /* sidebar arka plan */
+    --sidebar-border: #d7d9de;
+    --header-bg: #f6f7f9; /* header arka plan */
+    --header-border: #d7d9de;
+}
+
+    /* Sidebar */
+    html.light #sidebar {
+        background-color: var(--sidebar-bg) !important;
+        border-right: 1px solid var(--sidebar-border) !important;
+    }
+
+    /* Header */
+    html.light .header,
+    html.light #topbar,
+    html.light .kt-header {
+        background-color: var(--header-bg) !important;
+        border-bottom: 1px solid var(--header-border) !important;
+    }
+
+    /* Kart ve grid yüzeyleri */
+    html.light .kt-card,
+    html.light .card {
+        background-color: var(--card) !important;
+        border: 1px solid var(--border) !important;
+    }
+
+    /* Hover */
+    html.light .kt-menu-link:hover {
+        background-color: #e8eaed !important;
+    }
+
+    /* BODY genel zemin (arka beyazı kırar) */
+    html.light body {
+        background-color: var(--background) !important;
+    }
+
+/* DARK MODE (html.dark) ------------------------------------ */
+/* Sadece emin olmak için ana değişkenleri koru */
+html.dark body {
+    background-color: var(--background) !important;
+    color: var(--foreground) !important;
+}
+/* ========= LIGHT MODE REFINEMENTS ========= */
+html.light body {
+    background-color: #f7f8fa !important;
+}
+
+/* Sidebar & Header (light) */
+html.light #sidebar {
+    background: #f3f4f6 !important;
+    border-right: 1px solid #d7d9de !important;
+}
+
+html.light .header, html.light #topbar, html.light .kt-header {
+    background: #f6f7f9 !important;
+    border-bottom: 1px solid #d7d9de !important;
+}
+
+html.light .kt-menu-link:hover {
+    background: #eceef1 !important;
+}
+
+/* Card / Panel yüzeyi (light) */
+html.light .kt-card, html.light .card, html.light .kt-menu-accordion {
+    background: #ffffff !important;
+    border: 1px solid #dee1e5 !important;
+}
+
+/* Tab içerikleri (light) */
+html.light .tab-content, html.light .tab-pane {
+    background: #ffffff !important;
+    border: 1px solid #dee1e5 !important;
+    border-radius: 12px !important;
+}
+
+/* Bootstrap TABLE - LIGHT */
+html.light .table {
+    --bs-table-color: #222;
+    --bs-table-bg: #ffffff; /* satır zemin */
+    --bs-table-border-color: #dee1e5;
+    --bs-table-striped-bg: #f4f6f9; /* şeritli satır */
+    --bs-table-striped-color: #222;
+    --bs-table-hover-bg: #eef1f5; /* hover */
+    --bs-table-hover-color: #222;
+    background-color: var(--bs-table-bg) !important;
+    border-color: var(--bs-table-border-color) !important;
+}
+
+    html.light .table thead th {
+        background: #e9edf2 !important; /* başlık satırı açık gri */
+        color: #1f2937 !important;
+        border-color: #dee1e5 !important;
+    }
+
+/* Sidebar menu refinements (LIGHT only) */
+html.light #sidebar .kt-menu {
+    background: transparent !important;
+}
+
+html.light #sidebar .kt-menu-item > .kt-menu-link {
+    background: transparent !important;
+    color: #2b2f36 !important;
+}
+/* Açılan iç panel (accordion/sub) kutusu */
+html.light #sidebar .kt-menu-accordion,
+html.light #sidebar .kt-menu-sub {
+    background: #f1f3f6 !important;
+    border: 1px solid #e0e3e8 !important;
+    border-radius: 8px !important;
+    box-shadow: 0 1px 6px rgba(0,0,0,.06) !important;
+}
+
+    html.light #sidebar .kt-menu-accordion .kt-menu-link,
+    html.light #sidebar .kt-menu-sub .kt-menu-link {
+        background: transparent !important;
+        color: #1f2937 !important;
+        border-radius: 6px !important;
+    }
+
+        html.light #sidebar .kt-menu-accordion .kt-menu-link:hover,
+        html.light #sidebar .kt-menu-sub .kt-menu-link:hover {
+            background: #e8eaee !important;
+        }
+
+    html.light #sidebar .kt-menu-accordion .kt-menu-item-active > .kt-menu-link,
+    html.light #sidebar .kt-menu-sub .kt-menu-item-active > .kt-menu-link {
+        background: #e2e5ea !important;
+        color: #111827 !important;
+    }
+
+    html.light #sidebar .kt-menu-accordion .kt-menu-item,
+    html.light #sidebar .kt-menu-sub .kt-menu-item {
+        border-color: #e6e9ee !important;
+    }
+
+html.light #sidebar .kt-menu-arrow,
+html.light #sidebar .kt-menu-icon {
+    color: #6b7280 !important;
+}
+
+/* ===== Bootstrap TABLE - DARK (koruyucu) ===== */
+html.dark .table {
+    --bs-table-color: var(--foreground);
+    --bs-table-bg: var(--card);
+    --bs-table-border-color: var(--border);
+    --bs-table-striped-bg: #2b3038;
+    --bs-table-striped-color: var(--foreground);
+    --bs-table-hover-bg: #2f343d;
+    --bs-table-hover-color: var(--foreground);
+    background-color: var(--bs-table-bg) !important;
+    border-color: var(--bs-table-border-color) !important;
+}
+
+    html.dark .table thead th {
+        background: #2f333d !important;
+        color: var(--foreground) !important;
+        border-color: var(--border) !important;
+    }
+
+/* “bg-white” sabitlemeleri dark’ta kırılır; light’ta olduğu gibi kalır */
+html.dark .bg-white {
+    background-color: var(--card) !important;
+}
+html.dark .drop-zone {
+    background: #111827 !important;
+    border: 2px dashed #4b5563 !important;
+    color: #d1d5db !important;
+}
+
+    html.dark .drop-zone.dragover {
+        background: #1f2937 !important;
+        border-color: #60a5fa !important;
+    }
+/* Sidebar ve tüm menü linklerinde alt çizgiyi kaldır */
+#sidebar a,
+#sidebar .kt-menu-link,
+a.kt-menu-link {
+    text-decoration: none !important;
+}
+
+    #sidebar a:hover,
+    #sidebar .kt-menu-link:hover,
+    a.kt-menu-link:hover {
+        text-decoration: none !important;
+    }
+/* =========================================
+   VALIDATION PANEL – MODERN DARK THEME
+   ========================================= */
+
+/* Kapsayıcı kolon */
+html.dark #ai-fields-container {
+    padding-right: 6px;
+    gap: 0.75rem;
+}
+
+    /* Her field kartı */
+    html.dark #ai-fields-container .mb-4.p-2.rounded.border {
+        background: #0b1220 !important; /* çok koyu lacivert */
+        border-radius: 10px !important;
+        border-width: 1px !important;
+        border-color: #1f2937 !important;
+        box-shadow: 0 8px 18px rgba(0,0,0,0.25);
+        margin-bottom: 12px;
+    }
+
+        /* Henüz validate edilmemiş alan */
+        html.dark #ai-fields-container .mb-4.p-2.rounded.border.bg-light-subtle {
+            background: #0b1220 !important;
+        }
+
+        /* Validate edilmiş alan */
+        html.dark #ai-fields-container .mb-4.p-2.rounded.border.bg-success-subtle {
+            background: #064e3b !important; /* koyu yeşil panel */
+            border-color: #16a34a !important;
+        }
+
+    /* Tüm metinler: label + validated by + içerik: BEYAZ */
+    html.dark #ai-fields-container,
+    html.dark #ai-fields-container .form-label,
+    html.dark #ai-fields-container .form-label.fw-bold,
+    html.dark #ai-fields-container .small,
+    html.dark #ai-fields-container .small.text-muted {
+        color: #f9fafb !important;
+        opacity: 0.96 !important;
+    }
+
+        /* Field başlığı (Satıcı_Adı vs.) */
+        html.dark #ai-fields-container .form-label.fw-bold {
+            font-size: 0.9rem;
+            letter-spacing: .01em;
+        }
+
+        /* "Validated by: ..." satırı */
+        html.dark #ai-fields-container .small.text-muted {
+            font-size: 0.72rem;
+            margin-bottom: 2px;
+            color: #e5e7eb !important;
+        }
+
+        /* Textarea ortak stil */
+        html.dark #ai-fields-container .form-control.ai-auto {
+            background: #020617 !important; /* neredeyse siyah */
+            color: #f9fafb !important;
+            border-radius: 8px !important;
+            border: 1px solid #334155 !important;
+            font-size: 0.9rem;
+        }
+
+            /* Validate EDİLMİŞ textarea */
+            html.dark #ai-fields-container .form-control.ai-auto.border-success {
+                background: #022c22 !important;
+                border-color: #22c55e !important;
+                color: #f9fafb !important;
+            }
+
+            /* Focus efekti */
+            html.dark #ai-fields-container .form-control.ai-auto:focus {
+                box-shadow: 0 0 0 1px #38bdf8;
+                border-color: #38bdf8 !important;
+            }
+
+        /* Scrollbar daraltma sadece sağ panelde */
+        html.dark #ai-fields-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        html.dark #ai-fields-container::-webkit-scrollbar-thumb {
+            background: #4b5563;
+            border-radius: 999px;
+        }

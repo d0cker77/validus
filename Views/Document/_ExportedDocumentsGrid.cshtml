@@ -1,0 +1,69 @@
+﻿@model IEnumerable<ValidusWeb.Models.ExportedDocumentRow>
+@{
+    var total = ViewBag.Total as int? ?? Model.Count();
+    var page = ViewBag.Page as int? ?? 1;
+    var size = ViewBag.PageSize as int? ?? 20;
+    var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+}
+<div class="table-responsive">
+  <table class="table table-striped align-middle kt-datatable">
+    <thead>
+      <tr>
+        <th style="width:36px;"><input type="checkbox" id="chkAll" /></th>
+        <th>Document</th>
+        <th>Type</th>
+        <th>Pages</th>
+        <th>Exported At</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+    @if (!Model.Any())
+    {
+      <tr><td colspan="6" class="text-center text-muted py-6">No data.</td></tr>
+    }
+    else
+    {
+      foreach (var r in Model)
+      {
+        <tr>
+          <td><input type="checkbox" data-row-check value="@r.Id" /></td>
+          <td>@r.DocumentName</td>
+          <td>@r.DocumentTypeName</td>
+          <td>@(r.PageCount ?? 0)</td>
+          <td>@r.ExportedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+          <td>
+            <span class="kt-badge kt-badge-sm @(r.ExportStatus == "Completed" ? "kt-badge-success" : r.ExportStatus == "Failed" ? "kt-badge-danger" : "kt-badge-secondary")">
+              @r.ExportStatus
+            </span>
+          </td>
+        </tr>
+      }
+    }
+    </tbody>
+  </table>
+</div>
+
+@if (totalPages > 1)
+{
+  <div class="flex items-center justify-between mt-3">
+    <div class="text-2sm text-muted">Total: @total • Page  @totalPages</div>
+    <div class="btn-group">
+      <a href="#" class="kt-btn kt-btn-sm kt-btn-outline" data-page="@(Math.Max(1, page-1))">Prev</a>
+      <a href="#" class="kt-btn kt-btn-sm kt-btn-outline" data-page="@(Math.Min(totalPages, page+1))">Next</a>
+    </div>
+  </div>
+}
+
+<script>
+// row select all
+(() => {
+  const root = document.currentScript.closest('#exportedGridContainer');
+  const chkAll = root.querySelector('#chkAll');
+  if (chkAll) {
+    chkAll.addEventListener('change', () => {
+      root.querySelectorAll('input[data-row-check]').forEach(cb => cb.checked = chkAll.checked);
+    });
+  }
+})();
+</script>
